@@ -1,0 +1,347 @@
+<style>
+  :root{
+    --wa-header:#008069; --wa-bg:#efeae2; --wa-in:#ffffff; --wa-out:#d9fdd3;
+    --wa-ink:#111b21; --wa-soft:#667781; --wa-tick:#53bdeb; --wa-link:#027eb5;
+    --wa-panel:#f0f2f5; --wa-green:#25d366;
+    --kt-red:#e02318; --kt-dark:#8f1109;
+    --stage:#0b1418; --caption:#8aa0a6;
+    --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;
+    --mono:"Consolas",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0}
+  .stage{min-height:100%;background:radial-gradient(120% 80% at 50% -10%, #12232a 0%, var(--stage) 60%);
+      font-family:var(--sans);color:#e7eef0;padding:22px 14px 40px;display:flex;flex-direction:column;align-items:center;gap:16px}
+  .lead{max-width:440px;text-align:center}
+  .lead .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#e8532b;font-weight:700}
+  .lead h1{font-size:21px;margin:7px 0 5px;font-weight:700;letter-spacing:-.01em}
+  .lead p{margin:0;font-size:13px;line-height:1.5;color:var(--caption)}
+  .journey{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:11px;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em}
+  .journey span{color:var(--caption)}.journey b{color:#cfe0e3;font-weight:600}
+  .journey .on{color:#e8532b}
+
+  .phone{width:100%;max-width:400px;aspect-ratio:9/19.2;background:#000;border-radius:38px;padding:11px;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,.7),0 0 0 2px #23343a;position:relative}
+  .screen{position:relative;width:100%;height:100%;background:var(--wa-bg);border-radius:28px;overflow:hidden;display:flex;flex-direction:column}
+  .notch{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:26px;background:#000;border-radius:0 0 16px 16px;z-index:60}
+
+  /* ===== CAMERA / SCAN SCENE ===== */
+  .camera{position:absolute;inset:0;background:#0d0f10;display:flex;flex-direction:column;color:#fff}
+  .cam-top{padding:40px 16px 8px;display:flex;align-items:center;justify-content:space-between;font-size:14px;color:#dfe6e8;z-index:5}
+  .cam-top .x{font-size:20px}
+  .cam-stage{flex:1;position:relative;overflow:hidden;
+    background:linear-gradient(160deg,#26323a,#12181c 70%);display:grid;place-items:center}
+  .cam-stage::before{content:"";position:absolute;inset:0;
+    background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(255,255,255,.02) 46px 47px);opacity:.6}
+  .shelfstrip{width:76%;max-width:250px;background:#fff;border-radius:10px;overflow:hidden;
+    box-shadow:0 14px 30px rgba(0,0,0,.5);transform:rotate(-1.4deg)}
+  .shelfstrip .top{background:var(--kt-red);color:#fff;padding:12px 13px 11px;text-align:center}
+  .shelfstrip .wm{font-weight:800;letter-spacing:.06em;font-size:18px;font-style:italic}
+  .shelfstrip .wm small{font-size:9px;vertical-align:super;font-style:normal;font-weight:600}
+  .shelfstrip .hl{font-size:11.5px;line-height:1.35;margin-top:5px;font-weight:600}
+  .shelfstrip .bot{padding:12px;display:flex;gap:11px;align-items:center;background:#fff;color:#1a1a1a}
+  .shelfstrip .qr{width:74px;height:74px;flex:0 0 auto;background:#fff}
+  .shelfstrip .cta{font-size:11px;line-height:1.35;color:#333}
+  .shelfstrip .cta b{color:var(--kt-red)}
+  .brackets{position:absolute;width:120px;height:120px;pointer-events:none;
+    left:50%;top:50%;transform:translate(-50%,-6%)}
+  .brackets i{position:absolute;width:24px;height:24px;border:3px solid #eafff4}
+  .brackets i:nth-child(1){top:0;left:0;border-right:none;border-bottom:none;border-radius:6px 0 0 0}
+  .brackets i:nth-child(2){top:0;right:0;border-left:none;border-bottom:none;border-radius:0 6px 0 0}
+  .brackets i:nth-child(3){bottom:0;left:0;border-right:none;border-top:none;border-radius:0 0 0 6px}
+  .brackets i:nth-child(4){bottom:0;right:0;border-left:none;border-top:none;border-radius:0 0 6px 0}
+  .scanline{position:absolute;left:50%;top:50%;transform:translate(-50%,-56px);width:112px;height:2px;
+    background:linear-gradient(90deg,transparent,#3ce88f,transparent);box-shadow:0 0 10px #3ce88f;animation:scan 1.8s ease-in-out infinite}
+  @keyframes scan{0%,100%{transform:translate(-50%,-56px)}50%{transform:translate(-50%,56px)}}
+  .cam-hint{position:absolute;bottom:96px;left:0;right:0;text-align:center;font-size:12px;color:#c4ced1}
+  .detected{position:absolute;left:14px;right:14px;bottom:20px;background:#fff;color:#111b21;border-radius:13px;
+    padding:11px 13px;display:flex;align-items:center;gap:11px;box-shadow:0 10px 30px rgba(0,0,0,.4);
+    cursor:pointer;transform:translateY(80px);opacity:0;transition:.35s}
+  .detected.up{transform:none;opacity:1}
+  .detected .wa{width:38px;height:38px;border-radius:9px;background:var(--wa-green);display:grid;place-items:center;font-size:20px;flex:0 0 auto}
+  .detected .tx{flex:1;min-width:0}
+  .detected .tx b{font-size:13.5px}.detected .tx div{font-size:11px;color:var(--wa-soft)}
+  .detected .go{background:var(--wa-green);color:#fff;font-size:12.5px;font-weight:700;padding:7px 13px;border-radius:18px}
+
+  /* ===== CHANNEL PREVIEW (opt-in) ===== */
+  .cprev{position:absolute;inset:0;background:#fff;display:flex;flex-direction:column}
+  .cprev .bar{background:var(--wa-header);color:#fff;padding:40px 14px 12px;display:flex;align-items:center;gap:10px;font-size:16px}
+  .cprev .bar .x{background:none;border:none;color:#fff;font-size:20px;cursor:pointer}
+  .cprev .body{flex:1;overflow-y:auto;text-align:center;padding:26px 22px}
+  .cprev .ava{width:92px;height:92px;border-radius:50%;background:var(--wa-header);display:grid;place-items:center;font-size:46px;margin:6px auto 14px}
+  .cprev h2{margin:0;font-size:21px;color:var(--wa-ink);display:flex;gap:6px;justify-content:center;align-items:center}
+  .cprev .foll{color:var(--wa-soft);font-size:13px;margin:4px 0 18px}
+  .cprev .desc{color:#3b4a51;font-size:13.5px;line-height:1.5;text-align:left;background:var(--wa-panel);border-radius:12px;padding:13px 15px}
+  .cprev .desc b{color:var(--wa-ink)}
+  .followbtn{margin:20px auto 8px;background:var(--wa-header);color:#fff;border:none;border-radius:24px;
+    padding:13px 40px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;display:flex;gap:8px;align-items:center}
+  .followbtn:hover{filter:brightness(1.07)}
+  .cprev .note{font-size:11px;color:var(--wa-soft);margin-top:8px}
+
+  /* ===== WA CHROME (shared) ===== */
+  .wa-top{background:var(--wa-header);color:#fff;display:flex;align-items:center;gap:10px;padding:38px 12px 9px;flex:0 0 auto;z-index:20}
+  .wa-top .back{cursor:pointer;font-size:20px;width:20px;opacity:.95;background:none;border:none;color:#fff;padding:0}
+  .wa-top .ava{width:38px;height:38px;border-radius:50%;background:#0a4c40;display:grid;place-items:center;font-size:19px;flex:0 0 auto}
+  .wa-top .who{flex:1;min-width:0}
+  .wa-top .who .n{font-weight:600;font-size:15px;display:flex;align-items:center;gap:5px}
+  .wa-top .who .s{font-size:11.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wa-top .ico{font-size:17px;opacity:.9;padding:0 3px}
+
+  .list{flex:1;background:#fff;overflow-y:auto}
+  .list .search{padding:8px 12px;background:#fff}
+  .list .search div{background:var(--wa-panel);border-radius:20px;padding:8px 14px;color:var(--wa-soft);font-size:13px}
+  .row{display:flex;gap:12px;padding:11px 14px;cursor:pointer;align-items:center;border-bottom:1px solid #f2f2f2}
+  .row:hover{background:#f5f6f6}
+  .row .ava{width:49px;height:49px;border-radius:50%;display:grid;place-items:center;font-size:23px;flex:0 0 auto;color:#fff}
+  .row .mid{flex:1;min-width:0}
+  .row .mid .t{display:flex;justify-content:space-between;gap:8px}
+  .row .mid .t .nm{font-weight:600;font-size:16px;color:var(--wa-ink)}
+  .row .mid .t .tm{font-size:11.5px;color:var(--wa-soft);flex:0 0 auto}
+  .row .mid .pv{font-size:13.5px;color:var(--wa-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;display:flex;align-items:center;gap:5px}
+  .badge{background:var(--wa-green);color:#fff;border-radius:11px;min-width:20px;height:20px;font-size:12px;display:inline-grid;place-items:center;padding:0 6px;flex:0 0 auto}
+
+  .chat{flex:1;overflow-y:auto;padding:12px 10px 14px;display:flex;flex-direction:column;gap:7px;
+    background-image:linear-gradient(rgba(229,221,213,.55),rgba(229,221,213,.55));background-color:var(--wa-bg)}
+  .daychip{align-self:center;background:#e2f2ef;color:#54656f;font-size:11px;padding:4px 11px;border-radius:8px;margin:4px 0}
+  .msg{max-width:82%;padding:7px 9px 6px;border-radius:9px;font-size:14px;line-height:1.42;position:relative;box-shadow:0 1px .5px rgba(0,0,0,.13);color:var(--wa-ink);animation:pop .18s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .msg.in{align-self:flex-start;background:var(--wa-in);border-top-left-radius:2px}
+  .msg.out{align-self:flex-end;background:var(--wa-out);border-top-right-radius:2px}
+  .msg .meta{font-size:10.5px;color:var(--wa-soft);float:right;margin:6px 0 -2px 10px;display:flex;align-items:center;gap:3px}
+  .msg .meta .tick{color:var(--wa-tick);font-size:12px}
+  .msg .hd{font-weight:700;color:#e8532b;font-size:12.5px;margin-bottom:3px}
+  .msg b{font-weight:700}.msg .big{font-weight:700;font-size:14px}
+  .msg .loc{display:flex;gap:8px;align-items:center;background:#f5f6f6;border-radius:7px;padding:7px 9px;margin:2px 0 1px}
+  .msg .loc .pin{font-size:18px}.msg .loc small{color:var(--wa-soft);font-size:11px}
+  .msg .photo{width:150px;height:96px;border-radius:7px;margin:3px 0 2px;background:linear-gradient(135deg,#2b3b1f,#4a6b2e);display:grid;place-items:center;color:#cfe6b6;font-size:12px}
+  .sys{align-self:center;background:#fff6d6;color:#7a6a2a;font-size:11.5px;padding:5px 12px;border-radius:8px;text-align:center;max-width:88%;box-shadow:0 1px .5px rgba(0,0,0,.1)}
+  .typing{align-self:flex-start;background:var(--wa-in);border-radius:9px;border-top-left-radius:2px;padding:10px 12px;box-shadow:0 1px .5px rgba(0,0,0,.13);display:flex;gap:4px}
+  .typing i{width:7px;height:7px;border-radius:50%;background:#9aa8ad;animation:blink 1.2s infinite}
+  .typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,60%,100%{opacity:.3}30%{opacity:1}}
+
+  .ctabar{flex:0 0 auto;background:var(--wa-bg);padding:9px 12px 12px;border-top:1px solid #e2ddd5}
+  .ctabar button{width:100%;background:var(--wa-header);color:#fff;border:none;border-radius:22px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+  .ctabar button:hover{filter:brightness(1.07)}
+
+  .replies{padding:8px 10px 10px;display:flex;flex-wrap:wrap;gap:8px;background:var(--wa-bg)}
+  .qr{background:#fff;color:var(--wa-link);border:1px solid #dfe4e6;border-radius:20px;padding:9px 15px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;box-shadow:0 1px 2px rgba(0,0,0,.06);flex:0 0 auto}
+  .qr:hover{background:#f0fbf7;border-color:var(--wa-green)}
+  .qr.wide{width:100%;text-align:center}
+  .composer{flex:0 0 auto;background:var(--wa-panel);padding:8px 10px;display:flex;align-items:center;gap:8px}
+  .composer .box{flex:1;background:#fff;border-radius:20px;padding:9px 14px;color:var(--wa-soft);font-size:13.5px}
+  .composer .send{width:42px;height:42px;border-radius:50%;background:var(--wa-header);color:#fff;display:grid;place-items:center;font-size:18px;flex:0 0 auto}
+
+  .foot{max-width:440px;text-align:center;font-size:11px;color:var(--caption);line-height:1.55;font-family:var(--mono)}
+  .replay{margin-top:2px;background:#15272d;color:#cfe0e3;border:1px solid #294049;border-radius:9px;padding:8px 16px;font-size:12.5px;font-family:var(--sans);cursor:pointer}
+  .replay:hover{background:#1b323a}
+  .hidden{display:none!important}
+  @media (prefers-reduced-motion:reduce){.msg,.typing i,.scanline{animation:none}}
+</style>
+
+<div class="stage">
+  <div class="lead">
+    <div class="kicker">Kingtox · Working Prototype</div>
+    <h1>Machar Alert — the full journey</h1>
+    <p>You just scanned the shelf QR — this is where it lands you. Follow, get the alert, report. Tap through it.</p>
+    <div class="journey"><b class="on" id="j0">Scan shelf ✓</b><span>→</span><b id="j1">Follow</b><span>→</span><b id="j2">Alert</b><span>→</span><b id="j3">Report</b></div>
+  </div>
+
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen">
+
+      <!-- ===== SCENE 0: CAMERA SCANS SHELF QR ===== -->
+      <div id="camera" class="view camera">
+        <div class="cam-top"><span class="x">✕</span><span>Scan QR code</span><span>⚡</span></div>
+        <div class="cam-stage">
+          <div class="shelfstrip">
+            <div class="top"><div class="wm">KINGTOX<small>®</small></div><div class="hl">Mosquito season is here.<br>Is YOUR area breeding them?</div></div>
+            <div class="bot"><div class="qr" id="qr"></div><div class="cta">Scan for a <b>free daily alert</b> on WhatsApp — and report mosquitoes near you.</div></div>
+          </div>
+          <div class="brackets"><i></i><i></i><i></i><i></i></div>
+          <div class="scanline"></div>
+          <div class="cam-hint" id="camHint">Point your camera at the shelf code…</div>
+        </div>
+        <div class="detected" id="detected">
+          <div class="wa">🟢</div>
+          <div class="tx"><b>Kingtox Machar Alert</b><div>chat.whatsapp.com/kingtox-machar</div></div>
+          <div class="go">Open</div>
+        </div>
+      </div>
+
+      <!-- ===== SCENE 1: CHANNEL PREVIEW / FOLLOW (opt-in) ===== -->
+      <div id="cprev" class="view cprev hidden">
+        <div class="bar"><button class="x" onclick="goHome()">‹</button><span>Channel info</span></div>
+        <div class="body">
+          <div class="ava">🦟</div>
+          <h2>Kingtox Machar Alert <span style="font-size:15px">✅</span></h2>
+          <div class="foll">42,318 followers · Channel</div>
+          <div class="desc">Free daily mosquito-breeding alert for your area, from the pest-control experts. <b>Clear standing water. Stay dengue-safe.</b><br><br>Follow to get alerts — you can report mosquitoes near you any time.</div>
+          <button class="followbtn" onclick="doFollow()">＋ Follow</button>
+          <div class="note">You choose to follow. Kingtox can never message you unless you do.</div>
+        </div>
+      </div>
+
+      <!-- ===== CHAT LIST ===== -->
+      <div id="home" class="view hidden">
+        <div class="wa-top" style="padding-top:38px">
+          <span class="ava" style="background:transparent;font-size:22px">🦟</span>
+          <div class="who"><div class="n">Kingtox</div><div class="s">Machar Alert</div></div>
+          <span class="ico">🔍</span><span class="ico">⋮</span>
+        </div>
+        <div class="list">
+          <div class="search"><div>Search</div></div>
+          <div class="row" onclick="openChat('alert')">
+            <div class="ava" style="background:#008069">🦟</div>
+            <div class="mid"><div class="t"><span class="nm">Kingtox Machar Alert</span><span class="tm">now</span></div>
+            <div class="pv">⚠️ Karachi: breeding conditions BUILDING…</div></div>
+            <span class="badge" id="homeBadge">1</span>
+          </div>
+          <div class="row" onclick="openChat('bot')">
+            <div class="ava" style="background:#e8532b">💬</div>
+            <div class="mid"><div class="t"><span class="nm">Report Mosquitoes · Kingtox</span><span class="tm">now</span></div>
+            <div class="pv">Tap to report mosquitoes or standing water</div></div>
+          </div>
+          <div class="row" style="opacity:.55">
+            <div class="ava" style="background:#9aa4a8">👨‍👩‍👧</div>
+            <div class="mid"><div class="t"><span class="nm">Family group</span><span class="tm">9:14</span></div>
+            <div class="pv">Ammi: khana ready hai</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== ALERT CHANNEL ===== -->
+      <div id="alert" class="view hidden">
+        <div class="wa-top">
+          <button class="back" onclick="goHome()">‹</button>
+          <span class="ava">🦟</span>
+          <div class="who"><div class="n">Kingtox Machar Alert <span>✅</span></div><div class="s">Channel · 42,319 followers</div></div>
+          <span class="ico">🔔</span>
+        </div>
+        <div class="chat" id="alertChat"><div class="daychip">TODAY</div></div>
+        <div class="ctabar hidden" id="alertCta"><button onclick="openChat('bot')">💬 Report mosquitoes near you</button></div>
+      </div>
+
+      <!-- ===== REPORT BOT ===== -->
+      <div id="bot" class="view hidden">
+        <div class="wa-top">
+          <button class="back" onclick="goHome()">‹</button>
+          <span class="ava" style="background:#7a2a17">💬</span>
+          <div class="who"><div class="n">Report Mosquitoes · Kingtox <span>✅</span></div><div class="s" id="botStatus">online</div></div>
+          <span class="ico">⋮</span>
+        </div>
+        <div class="chat" id="botChat"></div>
+        <div class="replies" id="botReplies"></div>
+        <div class="composer hidden" id="botComposer"><div class="box">Message</div><div class="send">➤</div></div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="foot">
+    Prototype for internal demo. Alert content generated from live weather (Open-Meteo), Karachi, 16 Jul 2026.<br>
+    Entry, follow &amp; reporting simulated — real version runs on WhatsApp Channels + Business API.
+  </div>
+  <button class="replay" onclick="resetAll()">↻ Replay from start</button>
+</div>
+
+<script>
+(function(){
+  const views=['camera','cprev','home','alert','bot'];
+  const alertChat=document.getElementById('alertChat');
+  const botChat=document.getElementById('botChat');
+  const botReplies=document.getElementById('botReplies');
+  const botStatus=document.getElementById('botStatus');
+  const detected=document.getElementById('detected');
+  let alertBuilt=false, botStep=0;
+
+  function show(id){views.forEach(v=>document.getElementById(v).classList.add('hidden'));document.getElementById(id).classList.remove('hidden');}
+  function stepJ(i){['j0','j1','j2','j3'].forEach((j,k)=>document.getElementById(j).classList.toggle('on',k<=i));}
+  function el(html){const d=document.createElement('div');d.innerHTML=html.trim();return d.firstChild;}
+  function scroll(c){c.scrollTop=c.scrollHeight;}
+
+  // faux QR
+  (function(){
+    const N=25,cell=74/N;let s='';
+    function finder(x,y){s+=`<rect x="${x*cell}" y="${y*cell}" width="${7*cell}" height="${7*cell}" fill="#000"/><rect x="${(x+1)*cell}" y="${(y+1)*cell}" width="${5*cell}" height="${5*cell}" fill="#fff"/><rect x="${(x+2)*cell}" y="${(y+2)*cell}" width="${3*cell}" height="${3*cell}" fill="#000"/>`;}
+    let seed=7;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+      const inF=(x<8&&y<8)||(x>N-9&&y<8)||(x<8&&y>N-9);
+      if(!inF&&rnd()>0.55)s+=`<rect x="${x*cell}" y="${y*cell}" width="${cell}" height="${cell}" fill="#000"/>`;
+    }
+    finder(0,0);finder(N-7,0);finder(0,N-7);
+    document.getElementById('qr').innerHTML=`<svg viewBox="0 0 74 74" width="74" height="74"><rect width="74" height="74" fill="#fff"/>${s}</svg>`;
+  })();
+
+  // Scene 0: camera -> detect -> open
+  function armCamera(){
+    detected.classList.remove('up');
+    setTimeout(()=>{document.getElementById('camHint').textContent='QR code found';detected.classList.add('up');},1400);
+  }
+  detected.addEventListener('click',()=>{stepJ(1);show('cprev');});
+  window.toCamera=()=>{stepJ(0);show('camera');armCamera();};
+  window.doFollow=()=>{document.querySelector('.followbtn').textContent='✓ Following';stepJ(2);
+    setTimeout(()=>{show('alert');if(!alertBuilt){buildAlert();alertBuilt=true;}},450);};
+
+  window.goHome=()=>show('home');
+  window.openChat=(id)=>{show(id);if(id==='alert'&&!alertBuilt){buildAlert();alertBuilt=true;}if(id==='bot'){stepJ(3);if(botStep===0)startBot();}};
+
+  // ALERT
+  function buildAlert(){
+    document.getElementById('homeBadge').style.display='none';
+    const msgs=[
+      `<div class="msg in"><div class="hd">🦟 KINGTOX MACHAR ALERT</div><b>📍 Karachi — Tue 16 Jul</b><br>Mosquito breeding: <b class="big" style="color:#c9930a">BUILDING ⚠️</b> across the city.<div class="meta">08:00<span class="tick">✓✓</span></div></div>`,
+      `<div class="msg in">Right now the weather is on the mosquito's side:<br>🌡️ Temp <b>29°C</b> ✓ &nbsp; 💧 Humidity <b>76%</b> ✓ &nbsp; 🌧️ Rain: <b>watch monsoon</b><div class="meta">08:00<span class="tick">✓✓</span></div></div>`,
+      `<div class="msg in">3 areas trending after recent rain — standing water = breeding:<br>🔴 <b>Saddar</b> · 🔴 <b>Clifton</b> · 🟠 <b>DHA</b><div class="meta">08:00<span class="tick">✓✓</span></div></div>`,
+      `<div class="msg in">✅ <b>Do this today:</b> tip out standing water (pots, coolers, tyres), use Kingtox at dusk, cover up.<br><br>👉 Seen mosquitoes near you? <b>Report it</b> below.<div class="meta">08:01<span class="tick">✓✓</span></div></div>`
+    ];
+    let i=0;
+    (function next(){
+      if(i>=msgs.length){document.getElementById('alertCta').classList.remove('hidden');return;}
+      const t=el(`<div class="typing"><i></i><i></i><i></i></div>`);
+      alertChat.appendChild(t);scroll(alertChat);
+      setTimeout(()=>{t.remove();alertChat.appendChild(el(msgs[i]));scroll(alertChat);i++;setTimeout(next,600);},i===0?350:800);
+    })();
+  }
+
+  // BOT
+  function botSay(html,cb){
+    const t=el(`<div class="typing"><i></i><i></i><i></i></div>`);
+    botChat.appendChild(t);scroll(botChat);botStatus.textContent='typing…';
+    setTimeout(()=>{t.remove();botChat.appendChild(el(`<div class="msg in">${html}<div class="meta">${clock()}</div></div>`));botStatus.textContent='online';scroll(botChat);cb&&cb();},900);
+  }
+  function userSay(html){botChat.appendChild(el(`<div class="msg out">${html}<div class="meta">${clock()}<span class="tick">✓✓</span></div></div>`));scroll(botChat);}
+  function sysMsg(html){botChat.appendChild(el(`<div class="sys">${html}</div>`));scroll(botChat);}
+  function clock(){return '10:'+String(12+botStep).padStart(2,'0');}
+  function setReplies(arr){botReplies.innerHTML='';arr.forEach(b=>{const q=el(`<button class="qr ${b.wide?'wide':''}">${b.label}</button>`);q.onclick=b.fn;botReplies.appendChild(q);});}
+  function clearReplies(){botReplies.innerHTML='';}
+
+  function startBot(){botStep=1;
+    botSay(`Assalam-o-Alaikum 👋 This is <b>Kingtox Machar Alert</b>.<br>Report mosquitoes or standing water in your area — 3 taps.<br><br>📍 Share your location to begin.`,()=>{
+      setReplies([{label:'📍 Share location',wide:true,fn:step_location}]);});}
+  function step_location(){botStep=2;clearReplies();
+    userSay(`<div class="loc"><span class="pin">📍</span><div>Gulistan-e-Johar, Karachi<br><small>24.92°N, 67.13°E</small></div></div>Shared my location`);
+    botSay(`Got it — <b>Gulistan-e-Johar</b>. 📍<br>What did you see?`,()=>{
+      setReplies([{label:'🦟 Mosquitoes',fn:()=>step_type('Mosquitoes 🦟')},{label:'💧 Standing water',fn:()=>step_type('Standing water 💧')},{label:'🪳 Roaches',fn:()=>step_type('Roaches 🪳')},{label:'🐀 Rats',fn:()=>step_type('Rats 🐀')}]);});}
+  function step_type(t){botStep=3;clearReplies();userSay(t);
+    botSay(`Thanks. Add a photo? <i>(optional — helps our team verify)</i>`,()=>{
+      setReplies([{label:'📷 Add photo',fn:step_photo},{label:'Skip',fn:()=>step_done(false)}]);});}
+  function step_photo(){botStep=4;clearReplies();userSay(`<div class="photo">📷 photo attached</div>`);step_done(true);}
+  function step_done(fromPhoto){botStep=5;clearReplies();if(!fromPhoto)userSay(`Skip`);
+    botSay(`✅ <b>Report logged.</b> Shukriya! 🙏<br><br>You're the <b>13th report</b> in Gulistan-e-Johar this week.<br>This area just moved to <b class="big" style="color:#c0392b">HIGH 🔴</b> — the Kingtox team has been alerted and today's broadcast will flag it.`,()=>{
+      sysMsg('Your report added to 42,317 others across Karachi');
+      setReplies([{label:'🗺️ See my area on the map',wide:true,fn:()=>{sysMsg('(opens the live Machar Map)');clearReplies();document.getElementById('botComposer').classList.remove('hidden');}}]);});}
+
+  window.resetAll=function(){
+    alertChat.innerHTML='<div class="daychip">TODAY</div>';alertBuilt=false;
+    document.getElementById('alertCta').classList.add('hidden');
+    document.getElementById('homeBadge').style.display='';
+    botChat.innerHTML='';botReplies.innerHTML='';botStep=0;botStatus.textContent='online';
+    document.getElementById('botComposer').classList.add('hidden');
+    document.querySelector('.followbtn').textContent='＋ Follow';
+    stepJ(0);show('cprev');
+  };
+  stepJ(0);show('cprev');
+})();
+</script>
